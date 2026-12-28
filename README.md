@@ -67,7 +67,8 @@ made against LineageOS (exact commits: `lineage-24.0/upstream-bases.txt`), so ex
 
 ## Known limits (24.0)
 
-- These steps were not yet tried from an empty directory. The patches were checked to give exactly the sources of my build.- SELinux is permissive. FM radio does not work.
+- These steps were not yet tried from an empty directory. The patches were checked to give exactly the sources of my build.
+- SELinux is permissive. FM radio does not work.
 - MIFARE Classic tags are detected but cannot be read.
 - Patches in `system/`, `packages/modules` and `frameworks/` lower requirements for the old kernel (no eBPF, no cgroup v2).
   Do not use them for other phones.
