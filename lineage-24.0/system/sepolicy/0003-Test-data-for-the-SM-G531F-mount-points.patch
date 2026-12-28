@@ -1,0 +1,26 @@
+From b797c6204717b1aae39646fd771a9737d2f44ef8 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Thu, 24 Dec 2026 13:59:48 +0000
+Subject: [PATCH 3/3] Test data for the SM-G531F mount points
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I76859e0bfc384aa2ec0e419e251fbba02fea6bd9
+---
+ contexts/file_contexts_test_data | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/contexts/file_contexts_test_data b/contexts/file_contexts_test_data
+index 999976f..f873424 100644
+--- a/contexts/file_contexts_test_data
++++ b/contexts/file_contexts_test_data
+@@ -1393,3 +1393,7 @@
+ /mnt/pre_reboot_dexopt                                            pre_reboot_dexopt_file
+ 
+ /second_stage_resources/overlay_remounter                         overlay_remounter_exec
++/NVM                                                              rootfs
++/persdata                                                         rootfs
++/preload                                                          rootfs
++/persistent                                                       rootfs
+-- 
+2.17.1
+

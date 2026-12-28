@@ -1,0 +1,36 @@
+From d6e3b7333c0de35056d1da9b95a90fafdae20e09 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Thu, 24 Dec 2026 23:32:51 +0000
+Subject: [PATCH 6/9] Zygote: leave the Vivante GPU device open across forks
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I9256d89fa25099411e51678be9b5301eef20e27b
+---
+ core/jni/fd_utils.cpp | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/core/jni/fd_utils.cpp b/core/jni/fd_utils.cpp
+index f00813c49..ce132c1e5 100644
+--- a/core/jni/fd_utils.cpp
++++ b/core/jni/fd_utils.cpp
+@@ -518,6 +518,17 @@ static std::unique_ptr<std::set<int>> GetOpenFdsIgnoring(const std::vector<int>&
+       continue;
+     }
+ 
++    // pxa1908: the GPU blob keeps its device open once it is loaded at preload. Leave it to the
++    // children as it is, as Android 9 did on this device.
++    char link[32];
++    const ssize_t len = readlinkat(dir_fd, dir_entry->d_name, link, sizeof(link) - 1);
++    if (len > 0) {
++      link[len] = 0;
++      if (strcmp(link, "/dev/galcore") == 0 || strcmp(link, "/dev/graphics/galcore") == 0) {
++        continue;
++      }
++    }
++
+     result->insert(fd);
+   }
+ 
+-- 
+2.17.1
+

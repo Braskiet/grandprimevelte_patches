@@ -1,0 +1,80 @@
+From b5fab1b9e6a4e046736165a5bb51acfac8b3d3ca Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Mon, 28 Dec 2026 17:25:37 +0000
+Subject: [PATCH 4/4] Keep the hotspot rules when the old Wi-Fi network is
+ destroyed
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I3af58a3532bd16560a3249c531346efc5ced3ea0
+---
+ server/RouteController.cpp  | 8 ++++----
+ server/RouteController.h    | 2 ++
+ server/TetherController.cpp | 6 ++++++
+ 3 files changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/server/RouteController.cpp b/server/RouteController.cpp
+index 2f0e8e2..804666d 100644
+--- a/server/RouteController.cpp
++++ b/server/RouteController.cpp
+@@ -1160,7 +1160,7 @@ static void maybeModifyQdiscClsact(const char* interface, bool add) {
+     return;
+ }
+ 
+-[[nodiscard]] static int clearTetheringRules(const char* inputInterface) {
++int RouteController::clearTetheringRules(const char* inputInterface) {
+     int ret = 0;
+     while (ret == 0) {
+         ret = modifyIpRule(RTM_DELRULE, RULE_PRIORITY_TETHERING, 0, MARK_UNSET, MARK_UNSET,
+@@ -1296,9 +1296,9 @@ int RouteController::removeInterfaceFromPhysicalNetwork(unsigned netId, const ch
+         return ret;
+     }
+ 
+-    if (int ret = clearTetheringRules(interface)) {
+-        return ret;
+-    }
++    // The tethering rules of this interface are not cleared here: when the hotspot takes wlan0 over
++    // from Wi-Fi, the old Wi-Fi network is destroyed after the hotspot has set up its forwarding.
++    // TetherController clears them when the interface stops being tethered.
+ 
+     maybeModifyQdiscClsact(interface, ACTION_DEL);
+     updateTableNamesFile();
+diff --git a/server/RouteController.h b/server/RouteController.h
+index d8393e7..53290c9 100644
+--- a/server/RouteController.h
++++ b/server/RouteController.h
+@@ -170,6 +170,8 @@ public:
+                                              const char* outputInterface);
+     [[nodiscard]] static int disableTethering(const char* inputInterface,
+                                               const char* outputInterface);
++    // Deletes every tethering rule of a downstream interface.
++    [[nodiscard]] static int clearTetheringRules(const char* inputInterface);
+ 
+     [[nodiscard]] static int addVirtualNetworkFallthrough(unsigned vpnNetId,
+                                                           const char* physicalInterface,
+diff --git a/server/TetherController.cpp b/server/TetherController.cpp
+index b159d95..a26ef70 100644
+--- a/server/TetherController.cpp
++++ b/server/TetherController.cpp
+@@ -52,6 +52,7 @@
+ #include "NetdConstants.h"
+ #include "NetworkController.h"
+ #include "Permission.h"
++#include "RouteController.h"
+ #include "TcUtils.h"
+ #include "TetherController.h"
+ 
+@@ -480,6 +481,11 @@ int TetherController::untetherInterface(const char *interface) {
+         if (!strcmp(interface, it->c_str())) {
+             mInterfaces.erase(it);
+ 
++            // Rules whose upstream is already gone cannot be deleted one by one.
++            if (int ret = RouteController::clearTetheringRules(interface)) {
++                ALOGE("Cannot clear tethering rules of %s: %s", interface, strerror(-ret));
++            }
++
+             configureForIPv6Client(interface);
+             return applyDnsInterfaces() ? 0 : -EREMOTEIO;
+         }
+-- 
+2.17.1
+

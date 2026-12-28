@@ -1,0 +1,30 @@
+From 49ba9a89c63e4e1e07c5ad0d7cb0a3109573de3e Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Fri, 25 Dec 2026 01:02:45 +0000
+Subject: [PATCH 2/2] main_thread: missing real time priority is not fatal
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I05d43630342b4e1496165a334d2977854605026e
+---
+ system/stack/btu/main_thread.cc | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/system/stack/btu/main_thread.cc b/system/stack/btu/main_thread.cc
+index 9bd84ae..2d48693 100644
+--- a/system/stack/btu/main_thread.cc
++++ b/system/stack/btu/main_thread.cc
+@@ -70,11 +70,7 @@ void main_thread_start_up() {
+     log::fatal("unable to start btu message loop thread.");
+   }
+   if (!main_thread.EnableRealTimeScheduling()) {
+-#if defined(__ANDROID__)
+-    log::fatal("unable to enable real time scheduling");
+-#else
+     log::error("unable to enable real time scheduling");
+-#endif
+   }
+ }
+ 
+-- 
+2.17.1
+

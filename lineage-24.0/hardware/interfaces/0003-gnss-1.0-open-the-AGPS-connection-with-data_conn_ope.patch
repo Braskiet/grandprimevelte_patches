@@ -1,7 +1,7 @@
 From b0e0a636cdefcf6981b3414d13f68357693c55ee Mon Sep 17 00:00:00 2001
 From: build <build@localhost>
 Date: Mon, 28 Dec 2026 17:25:37 +0000
-Subject: [PATCH] gnss 1.0: open the AGPS connection with data_conn_open
+Subject: [PATCH 3/3] gnss 1.0: open the AGPS connection with data_conn_open
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Change-Id: I908484df4386ab4fa2b59fa327d32e1409397b66

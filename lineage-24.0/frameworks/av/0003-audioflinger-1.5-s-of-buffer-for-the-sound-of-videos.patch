@@ -1,7 +1,7 @@
 From 08789e9c1532d56648fa780af7e6e5b9c130a853 Mon Sep 17 00:00:00 2001
 From: build <build@localhost>
 Date: Sun, 27 Dec 2026 23:55:19 +0000
-Subject: [PATCH] audioflinger: 1.5 s of buffer for the sound of videos
+Subject: [PATCH 3/4] audioflinger: 1.5 s of buffer for the sound of videos
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Change-Id: I55bf7bd323d6852f149fc9825f36f270d9020b58

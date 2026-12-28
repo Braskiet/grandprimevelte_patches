@@ -1,7 +1,7 @@
 From b54dc9437104041634c1e61dc2b95a1f51640a67 Mon Sep 17 00:00:00 2001
 From: build <build@localhost>
 Date: Fri, 25 Dec 2026 01:27:29 +0000
-Subject: [PATCH] bluetooth: H4 packets in a single write
+Subject: [PATCH 2/3] bluetooth: H4 packets in a single write
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Change-Id: If260e913c5795c1fe61c5fb780976ab1018935cd

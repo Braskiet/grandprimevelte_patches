@@ -1,7 +1,7 @@
 From f746ff55aa34ca0f10482b5c7f77d43dba53ec4c Mon Sep 17 00:00:00 2001
 From: build <build@localhost>
 Date: Sun, 27 Dec 2026 22:33:56 +0000
-Subject: [PATCH] codec2: H.264 encoder with two threads
+Subject: [PATCH 2/4] codec2: H.264 encoder with two threads
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Change-Id: I34252b1e1b3a5fe60cf8b10bab93258abd4e556b

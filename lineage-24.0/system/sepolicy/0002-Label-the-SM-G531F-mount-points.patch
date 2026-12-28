@@ -1,0 +1,27 @@
+From f36ec8bf8d59cedeea7fd030c74c7d5fa6d37e7d Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Thu, 24 Dec 2026 13:19:40 +0000
+Subject: [PATCH 2/3] Label the SM-G531F mount points
+
+Change-Id: I070969801841e667c4a1dd7a444db9b95bc61fee
+---
+ private/file_contexts | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/private/file_contexts b/private/file_contexts
+index 56977a1..60494d3 100644
+--- a/private/file_contexts
++++ b/private/file_contexts
+@@ -1001,3 +1001,9 @@
+ #############################
+ # For casefolding_remover
+ /system/bin/casefolding_remover u:object_r:casefolding_remover_exec:s0
++
++# SM-G531F mount points (kept here: a new device policy file would force a full re-analysis)
++/NVM(/.*)?             u:object_r:rootfs:s0
++/persdata(/.*)?        u:object_r:rootfs:s0
++/preload(/.*)?         u:object_r:rootfs:s0
++/persistent(/.*)?      u:object_r:rootfs:s0
+-- 
+2.17.1
+

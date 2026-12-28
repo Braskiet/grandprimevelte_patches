@@ -1,0 +1,54 @@
+From 5596907f1b5836978fa08318b97a755e3f684b78 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Fri, 25 Dec 2026 13:58:42 +0000
+Subject: [PATCH 10/10] libprocessgroup: cpuset without cpuset_v2_mode; sdcard:
+ separate sdcardfs mounts on old kernels
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: If45dbe472752dc12b0e18d9ac16f59c64cdcf8af
+---
+ libprocessgroup/setup/cgroup_map_write.cpp | 10 ++++++++--
+ sdcard/sdcard.cpp                          |  6 +++++-
+ 2 files changed, 13 insertions(+), 3 deletions(-)
+
+diff --git a/libprocessgroup/setup/cgroup_map_write.cpp b/libprocessgroup/setup/cgroup_map_write.cpp
+index 285dd16..52b4b6b 100644
+--- a/libprocessgroup/setup/cgroup_map_write.cpp
++++ b/libprocessgroup/setup/cgroup_map_write.cpp
+@@ -229,8 +229,14 @@ static bool MountV1CgroupController(const CgroupDescriptor& descriptor) {
+         options += ",noprefix,cpuset_v2_mode";
+     }
+ 
+-    if (mount("none", controller->path(), "cgroup", MS_NODEV | MS_NOEXEC | MS_NOSUID,
+-              options.c_str())) {
++    int rc = mount("none", controller->path(), "cgroup", MS_NODEV | MS_NOEXEC | MS_NOSUID,
++                   options.c_str());
++    if (rc && !strcmp(controller->name(), "cpuset")) {
++        // Kernels before 4.14 refuse the unknown cpuset_v2_mode option.
++        rc = mount("none", controller->path(), "cgroup", MS_NODEV | MS_NOEXEC | MS_NOSUID,
++                   "cpuset,noprefix");
++    }
++    if (rc) {
+         if (IsOptionalController(controller)) {
+             PLOG(INFO) << "Failed to mount optional controller " << controller->name();
+             return true;
+diff --git a/sdcard/sdcard.cpp b/sdcard/sdcard.cpp
+index 622de5b..73e26b0 100644
+--- a/sdcard/sdcard.cpp
++++ b/sdcard/sdcard.cpp
+@@ -159,7 +159,11 @@ static bool sdcardfs_setup_secondary(const std::string& default_path,
+         return sdcardfs_setup(source_path, dest_path, fsuid, fsgid, multi_user, userid, gid, mask,
+                               derive_gid, default_normal, unshared_obb, use_esdfs);
+     } else {
+-        return sdcardfs_setup_bind_remount(default_path, dest_path, gid, mask);
++        // Older sdcardfs versions have one mask per superblock and cannot remount a bind mount
++        // with another one: mount the file system once more instead.
++        return sdcardfs_setup_bind_remount(default_path, dest_path, gid, mask) ||
++               sdcardfs_setup(source_path, dest_path, fsuid, fsgid, multi_user, userid, gid, mask,
++                              derive_gid, default_normal, unshared_obb, use_esdfs);
+     }
+ }
+ 
+-- 
+2.17.1
+

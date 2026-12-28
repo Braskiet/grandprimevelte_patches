@@ -1,0 +1,37 @@
+From 031d71e1b80f9f116ac47da890425d0e4dba79f6 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Mon, 28 Dec 2026 16:52:48 +0000
+Subject: [PATCH 4/4] libril: signal level on LTE from the GW field
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ic6121827dcec9871baf54273b0f479a9369a9783
+---
+ libril/ril_service.cpp | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/libril/ril_service.cpp b/libril/ril_service.cpp
+index b9555c4..7c4d264 100755
+--- a/libril/ril_service.cpp
++++ b/libril/ril_service.cpp
+@@ -7171,6 +7171,18 @@ void convertRilSignalStrengthToHalV10(void *response, size_t responseLen,
+         rilSignalStrength->LTE_SignalStrength.cqi = INT_MAX;
+     }
+ 
++    // On LTE this modem leaves the LTE values empty and reports the level in the GW field. Without
++    // a usable RSRP (44..140) pass that level on as the LTE RSSI: same 0..31 scale.
++    int gwSignal = samsungSignal.GW_SignalStrength.signalStrength;
++    int rsrp = samsungSignal.LTE_SignalStrength.rsrp;
++    if ((rsrp < 44 || rsrp > 140) && gwSignal >= 0 && gwSignal <= 31) {
++        samsungSignal.LTE_SignalStrength.signalStrength = gwSignal;
++        samsungSignal.LTE_SignalStrength.rsrp = INT_MAX;
++        samsungSignal.LTE_SignalStrength.rsrq = INT_MAX;
++        samsungSignal.LTE_SignalStrength.rssnr = INT_MAX;
++        samsungSignal.LTE_SignalStrength.cqi = INT_MAX;
++    }
++
+     signalStrength.gw.signalStrength = rilSignalStrength->GW_SignalStrength.signalStrength;
+     signalStrength.gw.bitErrorRate = rilSignalStrength->GW_SignalStrength.bitErrorRate;
+     // RIL_SignalStrength_v10 not support gw.timingAdvance. Set to INT_MAX as
+-- 
+2.17.1
+

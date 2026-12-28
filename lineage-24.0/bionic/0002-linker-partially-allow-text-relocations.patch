@@ -1,0 +1,29 @@
+From e99b2fa1cf372d9b59ee0f051be443443a44ff7b Mon Sep 17 00:00:00 2001
+From: Yaroslav Zviezda <acroreiser@gmail.com>
+Date: Sat, 3 May 2025 08:08:04 -0400
+Subject: [PATCH 2/4] linker: partially allow text relocations
+
+Needed for hammerhead camera blobs.
+
+Change-Id: Ib929f877eaca81bb3ba06c6fba791f78de0fc417
+---
+ linker/linker.cpp | 3 ---
+ 1 file changed, 3 deletions(-)
+
+diff --git a/linker/linker.cpp b/linker/linker.cpp
+index 05f1a46..762c4c8 100644
+--- a/linker/linker.cpp
++++ b/linker/linker.cpp
+@@ -3406,9 +3406,6 @@ bool soinfo::link_image(const SymbolLookupList& lookup_list, soinfo* local_group
+ 
+ #if !defined(__LP64__)
+   if (has_text_relocations) {
+-    if (DL_ERROR_AFTER(23, "\"%s\" has text relocations", get_realpath())) {
+-      return false;
+-    }
+     add_dlwarning(get_realpath(), "text relocations");
+     // Make segments writable to allow text relocations to work properly. We will later call
+     // phdr_table_protect_segments() after all of them are applied.
+-- 
+2.17.1
+

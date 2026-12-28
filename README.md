@@ -36,7 +36,13 @@ m systemimage bootimage
 On a computer with 16 GB of RAM: at least 32 GB of swap, `export SOONG_GOMEMLIMIT=24GiB`,
 `export ALLOW_NINJA_ENV=true JDK_JAVA_OPTIONS=-Xmx7g`.
 
-My zip was packed by a separate script from `system.img` and `boot.img`, with the updater of the 16.0 build.
+A zip for TWRP, from `system.img` and `boot.img`. The updater comes from a 16.0 zip for this phone (build it first,
+the one from Android 17 does not run in the old TWRP):
+
+```
+m simg2img brotli
+python3 ../grandprimevelte_patches/tools/pack-zip.py . <lineage-16.0 zip> <new zip>
+```
 
 Own signing keys (recommended, the default ones are public): build once, then
 `lineage-24.0-own-keys/make-keys.sh <source tree> <key directory>` and build again.
@@ -61,12 +67,16 @@ made against LineageOS (exact commits: `lineage-24.0/upstream-bases.txt`), so ex
 
 ## Known limits (24.0)
 
-- SELinux is permissive. FM radio does not work.
+- These steps were not yet tried from an empty directory. The patches were checked to give exactly the sources of my build.- SELinux is permissive. FM radio does not work.
 - MIFARE Classic tags are detected but cannot be read.
 - Patches in `system/`, `packages/modules` and `frameworks/` lower requirements for the old kernel (no eBPF, no cgroup v2).
   Do not use them for other phones.
 
 ## Credits
+
+Many patches which let the new system run on an old kernel are by other people, see the author in each file: rigaz29,
+FPSensor, Yaroslav Zviezda, Roman Stratiienko, Pierre-Hugues Husson, M1cha, Luca Stefani, Giovanni Ricca,
+Dominggoes Isakh, Adrian DC.
 
 Based on LineageOS, AOSP and the SM-G361F port: https://github.com/Lilobast and https://github.com/pxa1908-devices.
 The files in the `proprietary_vendor` repository belong to Samsung, Marvell and their suppliers.

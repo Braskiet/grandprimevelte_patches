@@ -1,0 +1,47 @@
+From 15784272c1dc2528ca33126d1a934c45d9303361 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Thu, 24 Dec 2026 21:13:55 +0000
+Subject: [PATCH 5/7] SurfaceFlinger: keep capture buffers alive for Vivante
+ gralloc
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ia1c601ff2a3651dfa18aa0f6ecacb79a0fd685d9
+---
+ services/surfaceflinger/SurfaceFlinger.cpp | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
+index 9128394..cdf816f 100644
+--- a/services/surfaceflinger/SurfaceFlinger.cpp
++++ b/services/surfaceflinger/SurfaceFlinger.cpp
+@@ -413,6 +413,19 @@ bool isExpectedPresentWithinTimeout(TimePoint expectedPresentTime,
+                     (lastExpectedPresentTimestamp.ns() + timeoutOpt->ns())) < threshold.ns();
+ }
+ 
++// Vivante gralloc shares buffers by the name of a GPU memory node, not by an fd: if SurfaceFlinger
++// drops its reference while the result is in flight, the node is gone before the client imports it.
++// Keep the last few capture buffers alive a little longer.
++void keepCaptureBufferAlive(const sp<GraphicBuffer>& buffer) {
++    static std::mutex sLock;
++    static sp<GraphicBuffer> sRecent[3];
++    static size_t sNext = 0;
++    sp<GraphicBuffer> old;
++    std::lock_guard<std::mutex> lock(sLock);
++    old = std::exchange(sRecent[sNext], buffer);
++    sNext = (sNext + 1) % std::size(sRecent);
++}
++
+ void invokeScreenCaptureError(const status_t status,
+                               const sp<IScreenCaptureListener>& captureListener) {
+     ScreenCaptureResults captureResults;
+@@ -8862,6 +8875,7 @@ ftl::SharedFuture<FenceResult> SurfaceFlinger::captureScreenshot(
+                        hdrSdrRatio](FenceResult fenceResult) mutable -> FenceResult {
+                     captureResults.fenceResult = std::move(fenceResult);
+                     captureResults.hdrSdrRatio = hdrSdrRatio;
++                    keepCaptureBufferAlive(captureResults.buffer);
+                     captureListener->onScreenCaptureCompleted(captureResults);
+                     return base::unexpected(NO_ERROR);
+                 })
+-- 
+2.17.1
+

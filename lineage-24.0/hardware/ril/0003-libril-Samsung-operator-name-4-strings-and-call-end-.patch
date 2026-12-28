@@ -1,0 +1,39 @@
+From 379c6eb01d6b8d7c0161f568bc0c0b7dc6d9faef Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Mon, 28 Dec 2026 01:42:27 +0000
+Subject: [PATCH 3/4] libril: Samsung operator name (4 strings) and call end
+ reason (3 ints)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ie1650102d9763b75c790e2ca0328f0dcc0623ff2
+---
+ libril/ril_service.cpp | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/libril/ril_service.cpp b/libril/ril_service.cpp
+index 3292556..b9555c4 100755
+--- a/libril/ril_service.cpp
++++ b/libril/ril_service.cpp
+@@ -3510,7 +3510,8 @@ int radio::getLastCallFailCauseResponse(int slotId,
+         if (response == NULL) {
+             RLOGE("getCurrentCallsResponse Invalid response: NULL");
+             if (e == RIL_E_SUCCESS) responseInfo.error = RadioError::INVALID_RESPONSE;
+-        } else if (responseLen == sizeof(int)) {
++        } else if (responseLen == sizeof(int) || responseLen == 3 * sizeof(int)) {
++            /* Samsung returns 3 ints, the first one is the cause */
+             int *pInt = (int *) response;
+             info.causeCode = (LastCallFailCause) pInt[0];
+         } else if (responseLen == sizeof(RIL_LastCallFailCauseInfo))  {
+@@ -4042,7 +4043,8 @@ int radio::getOperatorResponse(int slotId,
+         hidl_string shortName;
+         hidl_string numeric;
+         int numStrings = responseLen / sizeof(char *);
+-        if (response == NULL || numStrings != 3) {
++        /* Samsung returns 4 strings: the 3 standard ones and one more */
++        if (response == NULL || (numStrings != 3 && numStrings != 4)) {
+             RLOGE("getOperatorResponse Invalid response: NULL");
+             if (e == RIL_E_SUCCESS) responseInfo.error = RadioError::INVALID_RESPONSE;
+ 
+-- 
+2.17.1
+
