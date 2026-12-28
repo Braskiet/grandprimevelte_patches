@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Samsung Galaxy Grand Prime VE LTE (SM-G531F), LineageOS 24.0. Goes into .repo/local_manifests/ -->
+<manifest>
+  <remote name="g531f" fetch="https://github.com/Braskiet" revision="lineage-24.0" />
+  <remove-project name="platform/hardware/samsung/nfc" />
+  <project path="device/samsung/grandprimevelte" name="android_device_samsung_grandprimevelte" remote="g531f" />
+  <project path="vendor/samsung/grandprimevelte" name="proprietary_vendor_samsung_grandprimevelte" remote="g531f" />
+  <project path="kernel/samsung/grandprimevelte" name="android_kernel_samsung_grandprimevelte" remote="g531f" />
+  <project path="hardware/marvell" name="android_hardware_marvell" remote="g531f" />
+  <project path="hardware/samsung/nfc" name="android_hardware_samsung_nfc" remote="g531f" />
+</manifest>

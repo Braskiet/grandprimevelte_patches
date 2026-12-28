@@ -1,0 +1,62 @@
+From 14560f160af8fe4b77f573273e3e98f7b7e88d9f Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Thu, 24 Dec 2026 21:13:55 +0000
+Subject: [PATCH] GrGLCaps: Vivante GC7000UL workarounds
+
+No instanced draws, and RGBX buffers are 2D textures when the shaders have no external samplers.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I97359a349592dac81a22b032ffcce3634b74e3d4
+---
+ src/gpu/ganesh/gl/AHardwareBufferGL.cpp |  4 ++++
+ src/gpu/ganesh/gl/GrGLCaps.cpp          | 12 ++++++++++++
+ 2 files changed, 16 insertions(+)
+
+diff --git a/src/gpu/ganesh/gl/AHardwareBufferGL.cpp b/src/gpu/ganesh/gl/AHardwareBufferGL.cpp
+index 361ab66..5cfacf5 100644
+--- a/src/gpu/ganesh/gl/AHardwareBufferGL.cpp
++++ b/src/gpu/ganesh/gl/AHardwareBufferGL.cpp
+@@ -41,6 +41,10 @@ GrBackendFormat GetGLBackendFormat(GrDirectContext* dContext,
+         case AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM:
+             return GrBackendFormats::MakeGL(GR_GL_RGBA8);
+         case AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM:
++            // Without external samplers in the shaders the image is bound as a 2D texture.
++            if (!dContext->priv().caps()->shaderCaps()->fExternalTextureSupport) {
++                return GrBackendFormats::MakeGL(GR_GL_RGBA8);
++            }
+             // According to  https://developer.android.com/ndk/reference/group/a-hardware-buffer,
+             // the GL format equivalent is GL_RGB8 but that is considered to be 24bpp throughout
+             // Ganesh. For now keep it as an external format until we figure out the RGB vs RGBA
+diff --git a/src/gpu/ganesh/gl/GrGLCaps.cpp b/src/gpu/ganesh/gl/GrGLCaps.cpp
+index 61f4c84..7523cba 100644
+--- a/src/gpu/ganesh/gl/GrGLCaps.cpp
++++ b/src/gpu/ganesh/gl/GrGLCaps.cpp
+@@ -44,6 +44,7 @@
+ 
+ #include <algorithm>
+ #include <cstddef>
++#include <cstring>
+ #include <initializer_list>
+ #include <memory>
+ 
+@@ -4338,6 +4339,17 @@ void GrGLCaps::applyDriverCorrectnessWorkarounds(const GrGLContextInfo& ctxInfo,
+         fDrawInstancedSupport = false;
+     }
+ 
++    // Vivante GC7000UL (Lollipop driver): instanced draws were never used on this driver by older
++    // Skia versions. Use the plain draws which are known to work.
++    {
++        const GrGLubyte* vendorString;
++        GR_GL_CALL_RET(glInterface, vendorString, GetString(GR_GL_VENDOR));
++        if (vendorString &&
++            strstr(reinterpret_cast<const char*>(vendorString), "Vivante")) {
++            fDrawInstancedSupport = false;
++        }
++    }
++
+     // http://anglebug.com/4538
+     if (fBaseVertexBaseInstanceSupport && !fDrawInstancedSupport) {
+         fBaseVertexBaseInstanceSupport = false;
+-- 
+2.17.1
+

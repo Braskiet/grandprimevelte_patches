@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="port" fetch="https://github.com/Lilobast" revision="lineage-16.0" />
+  <remote name="g531f" fetch="https://github.com/Braskiet" revision="lineage-16.0" />
+  <remote name="pxa" fetch="https://github.com/pxa1908-devices" revision="lineage-14.1" />
+
+  <!-- SM-G531F -->
+  <project path="device/samsung/grandprimevelte" name="android_device_samsung_grandprimevelte" remote="g531f" />
+  <project path="vendor/samsung/grandprimevelte" name="proprietary_vendor_samsung_grandprimevelte" remote="g531f" />
+  <project path="kernel/samsung/grandprimevelte" name="android_kernel_samsung_grandprimevelte" remote="g531f" />
+
+  <!-- Twin device (SM-G361F): the base this port starts from -->
+  <project path="device/samsung/coreprimevelte" name="android_device_samsung_coreprimevelte" remote="port" />
+  <project path="device/samsung/pxa1908-common" name="android_device_samsung_pxa1908-common" remote="g531f" />
+  <project path="device/samsung/mrvl-common" name="android_device_samsung_mrvl-common" remote="port" />
+  <project path="device/marvell/sepolicy" name="android_device_marvell_sepolicy" remote="pxa" />
+  <project path="kernel/samsung/coreprimevelte" name="android_kernel_samsung_coreprimevelte" remote="port" clone-depth="1" />
+  <project path="vendor/samsung/coreprimevelte" name="android_vendor_samsung_coreprimevelte" remote="port" clone-depth="1" />
+
+  <project path="hardware/marvell/audio" name="android_hardware_marvell_audio" remote="port" />
+  <project path="hardware/marvell/bootimage" name="android_hardware_marvell_bootimage" remote="port" />
+  <project path="hardware/marvell/display" name="android_hardware_marvell_display" remote="port" />
+  <project path="hardware/marvell/fm" name="android_hardware_marvell_fm" remote="port" />
+  <project path="hardware/marvell/gps" name="android_hardware_marvell_gps" remote="port" />
+  <project path="hardware/marvell/keymaster" name="android_hardware_marvell_keymaster" remote="port" />
+  <project path="hardware/marvell/libMarvellWireless" name="android_hardware_marvell_libMarvellWireless" remote="port" />
+  <project path="hardware/marvell/MarvellWirelessDaemon" name="android_hardware_marvell_MarvellWirelessDaemon" remote="port" />
+  <project path="hardware/marvell/libmvmem" name="android_hardware_marvell_libmvmem" remote="port" />
+  <project path="hardware/marvell/libprebuilt" name="android_hardware_marvell_libprebuilt" remote="port" />
+  <project path="hardware/marvell/media" name="android_hardware_marvell_media" remote="port" />
+  <project path="hardware/marvell/pxa1908" name="android_hardware_marvell_pxa1908" remote="pxa" />
+  <project path="hardware/marvell/vendor-libs" name="android_hardware_marvell_vendor-libs" remote="port" />
+  <project path="hardware/marvell/wlan" name="android_hardware_marvell_wlan" remote="port" />
+
+  <project path="hardware/samsung" name="LineageOS/android_hardware_samsung" remote="github" revision="lineage-16.0" clone-depth="1" />
+</manifest>

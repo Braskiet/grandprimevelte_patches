@@ -1,0 +1,36 @@
+From 1bca6bfe84bf9745b888ca4d7f29383b42accad7 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Sun, 27 Dec 2026 00:20:01 +0000
+Subject: [PATCH] usb_legacy: log why a transfer fails
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Id73d6a05649414cfc7cb182377fbf1cbce4b9a07
+---
+ daemon/usb_legacy.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/daemon/usb_legacy.cpp b/daemon/usb_legacy.cpp
+index 7fd5808..eae2208 100644
+--- a/daemon/usb_legacy.cpp
++++ b/daemon/usb_legacy.cpp
+@@ -131,7 +131,7 @@ static int usb_ffs_write(usb_handle* h, const void* data, int len) {
+         int write_len = std::min(USB_FFS_BULK_SIZE, len);
+         int n = adb_write(h->bulk_in, buf, write_len);
+         if (n < 0) {
+-            D("ERROR: fd = %d, n = %d: %s", h->bulk_in.get(), n, strerror(errno));
++            PLOG(ERROR) << "ffs write of " << write_len << " bytes failed, " << len << " to go";
+             return -1;
+         }
+         buf += n;
+@@ -152,7 +152,7 @@ static int usb_ffs_read(usb_handle* h, void* data, int len, bool allow_partial)
+         int read_len = std::min(USB_FFS_BULK_SIZE, len);
+         int n = adb_read(h->bulk_out, buf, read_len);
+         if (n < 0) {
+-            D("ERROR: fd = %d, n = %d: %s", h->bulk_out.get(), n, strerror(errno));
++            PLOG(ERROR) << "ffs read of " << read_len << " bytes failed, " << len << " to go";
+             return -1;
+         }
+         buf += n;
+-- 
+2.17.1
+

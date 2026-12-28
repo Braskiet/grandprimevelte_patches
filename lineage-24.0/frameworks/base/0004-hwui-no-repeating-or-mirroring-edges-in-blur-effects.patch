@@ -1,0 +1,38 @@
+From 8948a67d374cdb774827e3952482a10c95c687db Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Mon, 28 Dec 2026 02:49:52 +0000
+Subject: [PATCH] hwui: no repeating or mirroring edges in blur effects
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ieeb01aefec660937ae029e20e1ee0f9249135425
+---
+ libs/hwui/jni/RenderEffect.cpp | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/libs/hwui/jni/RenderEffect.cpp b/libs/hwui/jni/RenderEffect.cpp
+index dcd3fa493..24d7e821c 100644
+--- a/libs/hwui/jni/RenderEffect.cpp
++++ b/libs/hwui/jni/RenderEffect.cpp
+@@ -39,11 +39,18 @@ static jlong createOffsetEffect(
+ static jlong createBlurEffect(JNIEnv* env , jobject, jfloat radiusX,
+         jfloat radiusY, jlong inputFilterHandle, jint edgeTreatment) {
+     auto* inputImageFilter = reinterpret_cast<SkImageFilter*>(inputFilterHandle);
++    // Vivante GC7000UL: the blur shaders which repeat or mirror the edges have too many
++    // instructions. The driver needs over a second to find that out, twice for every blurred view
++    // (2.4 s in the first frame of the camera app), and then nothing is drawn. Clamp the edges.
++    SkTileMode tileMode = static_cast<SkTileMode>(edgeTreatment);
++    if (tileMode == SkTileMode::kRepeat || tileMode == SkTileMode::kMirror) {
++        tileMode = SkTileMode::kClamp;
++    }
+     sk_sp<SkImageFilter> blurFilter =
+             SkImageFilters::Blur(
+                     Blur::convertRadiusToSigma(radiusX),
+                     Blur::convertRadiusToSigma(radiusY),
+-                    static_cast<SkTileMode>(edgeTreatment),
++                    tileMode,
+                     sk_ref_sp(inputImageFilter),
+                     nullptr);
+     return reinterpret_cast<jlong>(blurFilter.release());
+-- 
+2.17.1
+

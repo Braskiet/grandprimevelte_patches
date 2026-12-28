@@ -1,0 +1,43 @@
+From 59d86c32cf30a806bc43013cf4cdb622e7c877e9 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Fri, 25 Dec 2026 01:02:45 +0000
+Subject: [PATCH] BandwidthController: leave out the eBPF rules when there are
+ no programs
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ie6320a4259fa1058a5bf51bc45141fc7581d4043
+---
+ server/BandwidthController.cpp | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/server/BandwidthController.cpp b/server/BandwidthController.cpp
+index 8a96738..12702d5 100644
+--- a/server/BandwidthController.cpp
++++ b/server/BandwidthController.cpp
+@@ -36,6 +36,7 @@
+ #include <sys/stat.h>
+ #include <sys/types.h>
+ #include <sys/wait.h>
++#include <unistd.h>
+ 
+ #include <linux/netlink.h>
+ #include <linux/rtnetlink.h>
+@@ -283,7 +284,14 @@ int BandwidthController::enableBandwidthControl() {
+ 
+     flushCleanTables(false);
+ 
+-    std::string commands = Join(getBasicAccountingCommands(), '\n');
++    std::vector<std::string> list = getBasicAccountingCommands();
++    // Without eBPF one rule which refers to a pinned program fails the whole table
++    if (access(XT_BPF_DENYLIST_PROG_PATH, F_OK) != 0) {
++        std::erase_if(list, [](const std::string& c) {
++            return c.find("--object-pinned") != std::string::npos;
++        });
++    }
++    std::string commands = Join(list, '\n');
+     return iptablesRestoreFunction(V4V6, commands, nullptr);
+ }
+ 
+-- 
+2.17.1
+

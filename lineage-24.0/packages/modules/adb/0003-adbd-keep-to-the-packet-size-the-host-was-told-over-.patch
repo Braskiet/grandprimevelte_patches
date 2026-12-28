@@ -1,0 +1,63 @@
+From c00c8a971b16a166eadca21c7ac35a564f58f75b Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Sun, 27 Dec 2026 20:49:35 +0000
+Subject: [PATCH] adbd: keep to the packet size the host was told over usb
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ie6364efbffde1bdc41c6df38a12b1393d89bbef4
+---
+ adb.cpp | 23 ++++++++++++++++-------
+ 1 file changed, 16 insertions(+), 7 deletions(-)
+
+diff --git a/adb.cpp b/adb.cpp
+index 08ae226..f22fcd8 100644
+--- a/adb.cpp
++++ b/adb.cpp
+@@ -324,6 +324,17 @@ void send_tls_request(atransport* t) {
+     send_packet(p, t);
+ }
+ 
++#if !ADB_HOST
++// The old usb controller stops during long transfers: have the host send small packets, each of
++// which is received in one go and acknowledged before the next one. The host drops packets which
++// are longer than what it was told, so the limit has to hold for what is sent to it as well.
++static size_t usb_payload_limit(const atransport* t, size_t payload) {
++    if (t->type != kTransportUsb) return payload;
++    return std::min<size_t>(payload, android::base::GetUintProperty<size_t>(
++                                             "persist.sys.adb.usb_payload", MAX_PAYLOAD_V1));
++}
++#endif
++
+ void send_connect(atransport* t) {
+     D("Calling send_connect");
+     apacket* cp = get_apacket();
+@@ -334,13 +345,7 @@ void send_connect(atransport* t) {
+     cp->msg.arg0 = A_VERSION;
+     cp->msg.arg1 = t->get_max_payload();
+ #if !ADB_HOST
+-    // The old usb controller stops during long transfers: have the host send small packets,
+-    // each of which is received in one go and acknowledged before the next one.
+-    if (t->type == kTransportUsb) {
+-        cp->msg.arg1 = std::min<size_t>(
+-                cp->msg.arg1, android::base::GetUintProperty<size_t>(
+-                                      "persist.sys.adb.usb_payload", MAX_PAYLOAD_V1));
+-    }
++    cp->msg.arg1 = usb_payload_limit(t, cp->msg.arg1);
+ #endif
+ 
+     std::string connection_str = get_connection_string();
+@@ -416,7 +421,11 @@ void parse_banner(const std::string& banner, atransport* t) {
+ static void handle_new_connection(atransport* t, apacket* p) {
+     handle_offline(t);
+ 
++#if ADB_HOST
+     t->update_version(p->msg.arg0, p->msg.arg1);
++#else
++    t->update_version(p->msg.arg0, usb_payload_limit(t, p->msg.arg1));
++#endif
+     std::string banner(p->payload.begin(), p->payload.end());
+     parse_banner(banner, t);
+ 
+-- 
+2.17.1
+

@@ -1,0 +1,37 @@
+From c63bf453b835741a8d1ff601eedc72c080eb5e3e Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Thu, 24 Dec 2026 15:08:35 +0000
+Subject: [PATCH] init: give property threads their own fs_struct so setns
+ works
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ic43381b879e34eabd0e09998b4ad627d0fa521dc
+---
+ init/property_service.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/init/property_service.cpp b/init/property_service.cpp
+index 89adf33..46934d0 100644
+--- a/init/property_service.cpp
++++ b/init/property_service.cpp
+@@ -25,6 +25,7 @@
+ #include <netinet/in.h>
+ #include <stdarg.h>
+ #include <stddef.h>
++#include <sched.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -1475,6 +1476,9 @@ static void HandleInitSocket() {
+ }
+ 
+ static void PropertyServiceThread(int fd, bool listen_init) {
++    // setns(CLONE_NEWNS) in init's main thread needs an fs_struct that no other thread shares.
++    if (unshare(CLONE_FS) == -1) PLOG(ERROR) << "Cannot unshare fs_struct";
++
+     Epoll epoll;
+     if (auto result = epoll.Open(); !result.ok()) {
+         LOG(FATAL) << result.error();
+-- 
+2.17.1
+

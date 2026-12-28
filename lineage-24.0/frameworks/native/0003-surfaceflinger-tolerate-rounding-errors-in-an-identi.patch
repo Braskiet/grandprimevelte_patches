@@ -1,0 +1,42 @@
+From 8ce4c8a38d55b15810eff31999267838c38db9ae Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Fri, 25 Dec 2026 15:27:12 +0000
+Subject: [PATCH] surfaceflinger: tolerate rounding errors in an identity color
+ transform
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ib0586e3dba0cee6d5c2c720a5b196ce680fd7d32
+---
+ .../surfaceflinger/DisplayHardware/HidlComposerHal.cpp   | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/services/surfaceflinger/DisplayHardware/HidlComposerHal.cpp b/services/surfaceflinger/DisplayHardware/HidlComposerHal.cpp
+index 5e69256..1b7fec4 100644
+--- a/services/surfaceflinger/DisplayHardware/HidlComposerHal.cpp
++++ b/services/surfaceflinger/DisplayHardware/HidlComposerHal.cpp
+@@ -38,6 +38,7 @@
+ #include "Hal.h"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <cinttypes>
+ 
+ using aidl::android::hardware::graphics::common::DisplayHotplugEvent;
+@@ -648,7 +649,13 @@ Error HidlComposer::setColorMode(Display display, ColorMode mode, RenderIntent r
+ 
+ Error HidlComposer::setColorTransform(Display display, const float* matrix) {
+     mWriter.selectDisplay(display);
+-    const bool isIdentity = (mat4(matrix) == mat4());
++    // An animated matrix can end a rounding error away from identity; any other hint makes
++    // hwc1 devices leave all layers to the GPU.
++    const mat4 identity;
++    bool isIdentity = true;
++    for (int i = 0; i < 16; i++) {
++        if (std::abs(matrix[i] - identity.asArray()[i]) > 1e-3f) isIdentity = false;
++    }
+     mWriter.setColorTransform(matrix,
+                               isIdentity ? ColorTransform::IDENTITY
+                                          : ColorTransform::ARBITRARY_MATRIX);
+-- 
+2.17.1
+

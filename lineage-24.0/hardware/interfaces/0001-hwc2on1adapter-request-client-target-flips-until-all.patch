@@ -1,0 +1,65 @@
+From 2af69b5d988e712495244b8fdd560cb68d99b11c Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Fri, 25 Dec 2026 00:12:14 +0000
+Subject: [PATCH] hwc2on1adapter: request client target flips until all
+ framebuffers are known
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I35b84b8a4d14bb4be0f9d1f9f4afcb7d14fadd12
+---
+ .../2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp     | 13 +++++++++----
+ .../include/hwc2on1adapter/HWC2On1Adapter.h         |  2 ++
+ 2 files changed, 11 insertions(+), 4 deletions(-)
+
+diff --git a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+index f14cbc7..4949d7f 100644
+--- a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
++++ b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+@@ -758,15 +758,17 @@ Error HWC2On1Adapter::Display::getRequests(int32_t* outDisplayRequests,
+         return Error::NotValidated;
+     }
+ 
++    // hwc1 composes its layers into the framebuffer target, so it needs one even when nothing is
++    // composed by the client. Ask for the target to be flipped until all three framebuffers are
++    // known; from then on the hwc1 device rotates them itself.
++    *outDisplayRequests = mSeenClientTargets.size() < 3
++            ? static_cast<int32_t>(DisplayRequest::FlipClientTarget) : 0;
++
+     if (outLayers == nullptr || outLayerRequests == nullptr) {
+         *outNumElements = mChanges->getNumLayerRequests();
+         return Error::None;
+     }
+ 
+-    // Display requests (HWC2::DisplayRequest) are not supported by hwc1:
+-    // A hwc1 has always zero requests for the client.
+-    *outDisplayRequests = 0;
+-
+     uint32_t numWritten = 0;
+     for (const auto& request : mChanges->getLayerRequests()) {
+         if (numWritten == *outNumElements) {
+@@ -843,6 +845,9 @@ Error HWC2On1Adapter::Display::setClientTarget(buffer_handle_t target,
+ 
+     ALOGV("[%" PRIu64 "] setClientTarget(%p, %d)", mId, target, acquireFence);
+     mClientTarget.setBuffer(target);
++    if (target != nullptr) {
++        mSeenClientTargets.insert(target);
++    }
+     mClientTarget.setFence(acquireFence);
+     // dataspace and damage can't be used by HWC1, so ignore them
+     return Error::None;
+diff --git a/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h b/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h
+index 6f1fb70..98ed2aa 100644
+--- a/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h
++++ b/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h
+@@ -440,6 +440,8 @@ private:
+ 
+             // Used to populate HWC1 HWC_FRAMEBUFFER_TARGET layer
+             FencedBuffer mClientTarget;
++            // Distinct client targets received so far, see getRequests()
++            std::set<buffer_handle_t> mSeenClientTargets;
+ 
+ 
+             FencedBuffer mOutputBuffer;
+-- 
+2.17.1
+

@@ -1,0 +1,27 @@
+From 3fc0917944ca6d73318644bd1fd00665b1d210dd Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Thu, 24 Dec 2026 15:08:35 +0000
+Subject: [PATCH] prng_seeder: seed from urandom, the kernel has no hwrng
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ia332157ca6773e453df4e63756fa533f79571668
+---
+ prng_seeder/prng_seeder.rc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/prng_seeder/prng_seeder.rc b/prng_seeder/prng_seeder.rc
+index 9825583..fa8ad91 100644
+--- a/prng_seeder/prng_seeder.rc
++++ b/prng_seeder/prng_seeder.rc
+@@ -5,7 +5,7 @@
+ on early-init
+     start prng_seeder
+ 
+-service prng_seeder /system/bin/prng_seeder
++service prng_seeder /system/bin/prng_seeder --source /dev/urandom
+     user prng_seeder
+     group prng_seeder
+     stdio_to_kmsg
+-- 
+2.17.1
+

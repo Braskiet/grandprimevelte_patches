@@ -1,0 +1,98 @@
+From b54dc9437104041634c1e61dc2b95a1f51640a67 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Fri, 25 Dec 2026 01:27:29 +0000
+Subject: [PATCH] bluetooth: H4 packets in a single write
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: If260e913c5795c1fe61c5fb780976ab1018935cd
+---
+ bluetooth/1.0/default/h4_protocol.cc | 63 +++++++++-------------------
+ 1 file changed, 19 insertions(+), 44 deletions(-)
+
+diff --git a/bluetooth/1.0/default/h4_protocol.cc b/bluetooth/1.0/default/h4_protocol.cc
+index 549aeaf..f61a03f 100644
+--- a/bluetooth/1.0/default/h4_protocol.cc
++++ b/bluetooth/1.0/default/h4_protocol.cc
+@@ -21,60 +21,35 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <log/log.h>
+-#include <sys/uio.h>
++#include <string.h>
+ #include <unistd.h>
+ 
++#include <vector>
++
+ namespace android {
+ namespace hardware {
+ namespace bluetooth {
+ namespace hci {
+ 
+ size_t H4Protocol::Send(uint8_t type, const uint8_t* data, size_t length) {
+-    struct iovec iov_array[] = {{&type, sizeof(type)}, {const_cast<uint8_t*>(data), length}};
+-    struct iovec* iov = iov_array;
+-    int iovcnt = sizeof(iov_array) / sizeof(iov_array[0]);
+-    size_t total_bytes = 0;
+-    for (int i = 0; i < iovcnt; i++) {
+-        total_bytes += iov_array[i].iov_len;
++    // One write() per packet: character-device transports without writev support (Marvell
++    // mbtchar) see each iovec as a separate packet and reject the 1-byte packet type.
++    std::vector<uint8_t> packet(length + 1);
++    packet[0] = type;
++    if (length > 0) memcpy(packet.data() + 1, data, length);
++    ssize_t ret;
++    do {
++        ret = TEMP_FAILURE_RETRY(write(uart_fd_, packet.data(), packet.size()));
++    } while (ret == -1 && errno == EAGAIN);
++    if (ret == -1) {
++        ALOGE("%s error writing to UART (%s)", __func__, strerror(errno));
++        return 0;
+     }
+-    size_t bytes_written = 0;
+-    size_t remaining_bytes = total_bytes;
+-
+-    while (remaining_bytes > 0) {
+-        ssize_t ret = TEMP_FAILURE_RETRY(writev(uart_fd_, iov, iovcnt));
+-        if (ret == -1) {
+-            if (errno == EAGAIN) continue;
+-            ALOGE("%s error writing to UART (%s)", __func__, strerror(errno));
+-            break;
+-        } else if (ret == 0) {
+-            // Nothing written
+-            ALOGE("%s zero bytes written - something went wrong...", __func__);
+-            break;
+-        } else if (ret == remaining_bytes) {
+-            // Everything written
+-            bytes_written += ret;
+-            break;
+-        }
+-
+-        bytes_written += ret;
+-        remaining_bytes -= ret;
+-        ALOGW("%s: %d/%d bytes written - retrying remaining %d bytes", __func__,
+-              static_cast<int>(bytes_written), static_cast<int>(total_bytes),
+-              static_cast<int>(remaining_bytes));
+-
+-        // Remove iovs which are written from the list
+-        while (ret >= iov->iov_len) {
+-            ret -= iov->iov_len;
+-            ++iov;
+-            --iovcnt;
+-        }
+-        // Adjust the iov to point to the remaining data which needs to be written
+-        if (ret) {
+-            iov->iov_base = static_cast<uint8_t*>(iov->iov_base) + ret;
+-            iov->iov_len -= ret;
+-        }
++    if (static_cast<size_t>(ret) != packet.size()) {
++        ALOGE("%s: %d of %d bytes written", __func__, static_cast<int>(ret),
++              static_cast<int>(packet.size()));
+     }
+-    return bytes_written;
++    return ret;
+ }
+ 
+ void H4Protocol::OnPacketReady() {
+-- 
+2.17.1
+

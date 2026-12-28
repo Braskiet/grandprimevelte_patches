@@ -1,0 +1,30 @@
+From 8cd5ca611dbdaea34222d837c728f377a19b2c22 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Sun, 27 Dec 2026 00:20:01 +0000
+Subject: [PATCH] usb: a connector without port status is a device port
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I8b3f5daeab16372411cca9b51410289b914b4d51
+---
+ src/com/android/settings/connecteddevice/usb/UsbBackend.java | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/com/android/settings/connecteddevice/usb/UsbBackend.java b/src/com/android/settings/connecteddevice/usb/UsbBackend.java
+index 88067cc..56f588c 100644
+--- a/src/com/android/settings/connecteddevice/usb/UsbBackend.java
++++ b/src/com/android/settings/connecteddevice/usb/UsbBackend.java
+@@ -119,6 +119,11 @@ public class UsbBackend {
+ 
+     public int getDataRole() {
+         updatePorts();
++        if (mPortStatus == null && mUsbManager.getPorts().isEmpty()) {
++            // A plain micro-USB connector is not reported as a port: when it is connected
++            // to a computer, this is the device.
++            return DATA_ROLE_DEVICE;
++        }
+         return mPortStatus == null ? DATA_ROLE_NONE : mPortStatus.getCurrentDataRole();
+     }
+ 
+-- 
+2.17.1
+

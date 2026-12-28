@@ -1,0 +1,31 @@
+From a99db161d856c0df89c2ebfdef33ca070cf9c421 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Mon, 28 Dec 2026 19:05:13 +0000
+Subject: [PATCH] grandprimevelte: release-keys, the build is signed with own
+ keys
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I9eca0ab49f9c7c5eaa3de4129bb6645bd93c136c
+---
+ core/config.mk | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/core/config.mk b/core/config.mk
+index b7f07af..4768084 100644
+--- a/core/config.mk
++++ b/core/config.mk
+@@ -1423,7 +1423,10 @@ endif
+ # non-default dev keys (usually private keys from a vendor directory).
+ # Both of these tags will be removed and replaced with "release-keys"
+ # when the target-files is signed in a post-build step.
+-ifeq ($(DEFAULT_SYSTEM_DEV_CERTIFICATE),build/make/target/product/security/testkey)
++ifeq ($(TARGET_DEVICE),grandprimevelte)
++# The files in build/make/target/product/security are replaced with own keys.
++BUILD_KEYS := release-keys
++else ifeq ($(DEFAULT_SYSTEM_DEV_CERTIFICATE),build/make/target/product/security/testkey)
+ BUILD_KEYS := test-keys
+ else ifneq ($(filter vendor/lineage-priv/%,$(DEFAULT_SYSTEM_DEV_CERTIFICATE)),)
+ BUILD_KEYS := release-keys
+-- 
+2.17.1
+

@@ -1,0 +1,77 @@
+From d84bdc522108860794a36182345bc0ad4c848dac Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Mon, 28 Dec 2026 15:33:48 +0000
+Subject: [PATCH] OMXNodeInstance: copy decoded pictures in 64 byte bursts
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ic8363982b0f7511bb1350b8a86edabaa8cbe96c4
+---
+ media/libstagefright/omx/OMXNodeInstance.cpp | 38 +++++++++++++++++++-
+ 1 file changed, 37 insertions(+), 1 deletion(-)
+
+diff --git a/media/libstagefright/omx/OMXNodeInstance.cpp b/media/libstagefright/omx/OMXNodeInstance.cpp
+index 458ac9c..5ca7339 100644
+--- a/media/libstagefright/omx/OMXNodeInstance.cpp
++++ b/media/libstagefright/omx/OMXNodeInstance.cpp
+@@ -21,6 +21,8 @@
+ 
+ #include <inttypes.h>
+ 
++#include <atomic>
++
+ #include <media/stagefright/omx/OMXNodeInstance.h>
+ #include <media/stagefright/omx/OMXStore.h>
+ #include <media/stagefright/omx/OMXUtils.h>
+@@ -117,6 +119,40 @@ static bool isValidOmxParamSize(const void *params, OMX_U32 size) {
+     return true;
+ }
+ 
++// The output buffers of hardware codecs may be mapped uncached: read them in bursts of 64 bytes.
++static void copyFromCodec(uint8_t *dst, const uint8_t *src, size_t size) {
++#if defined(__ARM_NEON__) && defined(__arm__)
++    const nsecs_t start = systemTime();
++    const size_t total = size;
++    if (size >= 4096 && ((uintptr_t)src & 15) == 0) {
++        size_t blocks = size / 64;
++        size &= 63;
++        asm volatile(
++                "1: vldmia %1!, {d0-d7}     \n"
++                "   subs   %2, %2, #1       \n"
++                "   vst1.8 {d0-d3}, [%0]!   \n"
++                "   vst1.8 {d4-d7}, [%0]!   \n"
++                "   bne    1b               \n"
++                : "+r"(dst), "+r"(src), "+r"(blocks)
++                :: "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "cc", "memory");
++    }
++    memcpy(dst, src, size);
++    if (total >= 100000) {
++        static std::atomic<int64_t> bytes{0}, ns{0};
++        static std::atomic<int> frames{0};
++        bytes += total;
++        ns += systemTime() - start;
++        if (++frames == 300) {
++            ALOGI("copied 300 pictures, %lld KB and %lld us each", (long long)(bytes / 300 / 1024),
++                    (long long)(ns / 300 / 1000));
++            bytes = 0; ns = 0; frames = 0;
++        }
++    }
++#else
++    memcpy(dst, src, size);
++#endif
++}
++
+ struct BufferMeta {
+     explicit BufferMeta(
+             const sp<IMemory> &mem, const sp<IHidlMemory> &hidlMemory,
+@@ -158,7 +194,7 @@ struct BufferMeta {
+         // check component returns proper range
+         sp<ABuffer> codec = getBuffer(header, true /* limit */);
+ 
+-        memcpy(getPointer() + header->nOffset, codec->data(), codec->size());
++        copyFromCodec(getPointer() + header->nOffset, codec->data(), codec->size());
+     }
+ 
+     void CopyToOMX(const OMX_BUFFERHEADERTYPE *header) {
+-- 
+2.17.1
+

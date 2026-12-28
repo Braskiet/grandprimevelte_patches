@@ -1,0 +1,31 @@
+From e0c5fab8f4fd8a5cb5c70f31053237d378008a03 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Sun, 27 Dec 2026 14:08:20 +0000
+Subject: [PATCH] FuseDaemon: no splice on old kernels
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: Ie8ecae4c45094f7c86bba0bcf8e314a451b994bf
+---
+ jni/FuseDaemon.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/jni/FuseDaemon.cpp b/jni/FuseDaemon.cpp
+index 19e61d4..b19e113 100644
+--- a/jni/FuseDaemon.cpp
++++ b/jni/FuseDaemon.cpp
+@@ -807,6 +807,12 @@ static void pf_init(void* userdata, struct fuse_conn_info* conn) {
+         mask |= FUSE_CAP_PARALLEL_DIROPS;
+     }
+ 
++    // Kernel 3.14 and sdcardfs: plain reads and writes of /dev/fuse, no pipes in between.
++    if (conn->proto_minor < 23) {
++        mask &= ~(FUSE_CAP_SPLICE_WRITE | FUSE_CAP_SPLICE_MOVE | FUSE_CAP_SPLICE_READ);
++        conn->want &= ~(FUSE_CAP_SPLICE_WRITE | FUSE_CAP_SPLICE_MOVE | FUSE_CAP_SPLICE_READ);
++    }
++
+     bool disable_splice_write = false;
+     if (fuse->passthrough) {
+         if (conn->capable & FUSE_CAP_PASSTHROUGH) {
+-- 
+2.17.1
+

@@ -1,0 +1,29 @@
+From f746ff55aa34ca0f10482b5c7f77d43dba53ec4c Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Sun, 27 Dec 2026 22:33:56 +0000
+Subject: [PATCH] codec2: H.264 encoder with two threads
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Change-Id: I34252b1e1b3a5fe60cf8b10bab93258abd4e556b
+---
+ media/codec2/components/avc/C2SoftAvcEnc.h | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/media/codec2/components/avc/C2SoftAvcEnc.h b/media/codec2/components/avc/C2SoftAvcEnc.h
+index 2933531..f6eb3e8 100644
+--- a/media/codec2/components/avc/C2SoftAvcEnc.h
++++ b/media/codec2/components/avc/C2SoftAvcEnc.h
+@@ -30,7 +30,9 @@
+ 
+ namespace android {
+ 
+-#define CODEC_MAX_CORES          4
++// The threads wait for each other by spinning. On four busy cores that takes more time than the
++// encoding itself, and two are enough for 480p.
++#define CODEC_MAX_CORES          2
+ #define LEN_STATUS_BUFFER        (10  * 1024)
+ #define MAX_VBV_BUFF_SIZE        (120 * 16384)
+ #define MAX_NUM_IO_BUFS           3
+-- 
+2.17.1
+
