@@ -22,7 +22,7 @@ Marvell PXA1908, 1 GB of RAM, kernel 3.14 (arm64) with a 32-bit system. Sources 
 ## LineageOS 24.0 (Android 17)
 
 ```
-repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs
+repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs --depth=1
 mkdir -p .repo/local_manifests
 curl -Lo .repo/local_manifests/grandprimevelte.xml https://raw.githubusercontent.com/Braskiet/grandprimevelte_patches/main/manifests/lineage-24.0.xml
 repo sync -c
@@ -50,7 +50,7 @@ Own signing keys (recommended, the default ones are public): build once, then
 ## LineageOS 16.0 (Android 9)
 
 ```
-repo init -u https://github.com/LineageOS/android.git -b lineage-16.0
+repo init -u https://github.com/LineageOS/android.git -b lineage-16.0 --depth=1
 mkdir -p .repo/local_manifests
 curl -Lo .repo/local_manifests/grandprimevelte.xml https://raw.githubusercontent.com/Braskiet/grandprimevelte_patches/main/manifests/lineage-16.0.xml
 repo sync -c
