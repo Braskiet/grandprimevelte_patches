@@ -71,7 +71,9 @@ made against LineageOS (exact commits: `lineage-24.0/upstream-bases.txt`), so ex
 
 ## Known limits (24.0)
 
-- These steps were not yet tried from an empty directory. The patches were checked to give exactly the sources of my build.
+- The 24.0 steps were tried from an empty directory on 2026-12-29 (Ubuntu 18.04) up to `system.img` and `boot.img`: the same
+  list of files as in my release. That build itself was not installed on a phone. The 16.0 steps were not tried this way.
+- Needs about 210 GB of disk space. With 12 GB of RAM and swap the first build took about 13 hours.
 - SELinux is permissive. FM radio does not work.
 - MIFARE Classic tags are detected but cannot be read.
 - Patches in `system/`, `packages/modules` and `frameworks/` lower requirements for the old kernel (no eBPF, no cgroup v2).
