@@ -8,4 +8,6 @@
   <project path="kernel/samsung/grandprimevelte" name="android_kernel_samsung_grandprimevelte" remote="g531f" />
   <project path="hardware/marvell" name="android_hardware_marvell" remote="g531f" />
   <project path="hardware/samsung/nfc" name="android_hardware_samsung_nfc" remote="g531f" />
+  <!-- GCC for the 3.14 kernel, not part of LineageOS 24.0 any more -->
+  <project path="prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" name="platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" remote="aosp" revision="refs/tags/android-9.0.0_r46" clone-depth="1" />
 </manifest>

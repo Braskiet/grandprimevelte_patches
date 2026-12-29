@@ -26,12 +26,15 @@ repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs 
 mkdir -p .repo/local_manifests
 curl -Lo .repo/local_manifests/grandprimevelte.xml https://raw.githubusercontent.com/Braskiet/grandprimevelte_patches/main/manifests/lineage-24.0.xml
 repo sync -c
+(cd external/chromium-webview/prebuilt/arm && git lfs install --local && git lfs pull)
 git clone https://github.com/Braskiet/grandprimevelte_patches ../grandprimevelte_patches
 ../grandprimevelte_patches/apply.sh .
 source build/envsetup.sh
 lunch lineage_grandprimevelte-cp2a-userdebug
 m systemimage bootimage
 ```
+
+`git-lfs` must be installed. Without the `git lfs pull` step `webview.apk` is only a pointer and the build fails.
 
 On a computer with 16 GB of RAM: at least 32 GB of swap, `export SOONG_GOMEMLIMIT=24GiB`,
 `export ALLOW_NINJA_ENV=true JDK_JAVA_OPTIONS=-Xmx7g`.
@@ -50,10 +53,11 @@ Own signing keys (recommended, the default ones are public): build once, then
 ## LineageOS 16.0 (Android 9)
 
 ```
-repo init -u https://github.com/LineageOS/android.git -b lineage-16.0 --depth=1
+repo init -u https://github.com/LineageOS/android.git -b lineage-16.0 --git-lfs --depth=1
 mkdir -p .repo/local_manifests
 curl -Lo .repo/local_manifests/grandprimevelte.xml https://raw.githubusercontent.com/Braskiet/grandprimevelte_patches/main/manifests/lineage-16.0.xml
 repo sync -c
+(cd external/chromium-webview/prebuilt/arm && git lfs install --local && git lfs pull)
 device/samsung/grandprimevelte/patches/apply.sh
 source build/envsetup.sh
 brunch grandprimevelte
